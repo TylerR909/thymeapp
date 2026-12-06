@@ -8,7 +8,7 @@ Licensed under the [GNU Affero General Public License v3.0](LICENSE).
 
 ## Requirements
 
-- **Bun** `1.4.4` and **Node.js** 26 (Active LTS) via [`mise.toml`](mise.toml) (`mise install`). CI uses the same file through `jdx/mise-action`.
+- **Bun** `1.4.5` and **Node.js** 26 (Active LTS) via [`mise.toml`](mise.toml) (`mise install`). CI uses the same file through `jdx/mise-action`.
 
 ## Layout
 
