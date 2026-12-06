@@ -6,14 +6,14 @@ Product vocabulary (Swarm / Lifecycle): [`references/`](./references/README.md).
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Package manager | **Bun 1.4.4** (`mise.toml`) | Workspaces + Elysia runtime. Pin via [mise](https://mise.jdx.dev); CI uses `jdx/mise-action`. |
+| Package manager | **Bun 1.4.5** (`mise.toml`) | Workspaces + Elysia runtime. Pin via [mise](https://mise.jdx.dev); CI uses `jdx/mise-action`. |
 | Linker | hoisted (`bunfig.toml`) | Isolated is Bun’s modern default, but Expo Doctor still flags same-version native duplicates. |
 | Node | **26 Active LTS** (`mise.toml`) | Expo 58 minimum is 22.13; we pin current LTS. Same mise pin locally and in CI. |
 | Language | **TypeScript ~6.0.3** | Latest 6.0.x. `typescript-eslint` is `<6.1.0`. Do not move to 7 until 7.1. |
 | Mobile | **Expo SDK 58 + Expo Router** | RN 0.88, React 19.3. Development builds (`expo-dev-client`), not Expo Go. React Compiler on (`experiments.reactCompiler`). RN Strict TypeScript API is default (see SDK 58 notes). |
 | Mobile i18n | **Lingui 6** | Catalogs in `packages/mobile/src/locales`. Web Lingui is still later. |
 | Device builds | **Local Xcode (7-day) + EAS project** | EAS project `43103bb3-73ff-45dc-942c-da48c97d1c56`. Cloud iOS device builds need a paid Apple Developer Program membership. |
-| Mobile data | **SQLite + Drizzle 0.45** | Latest stable. Drizzle 1.0 is beta. |
+| Mobile data | **SQLite + Drizzle 0.45** | Latest stable. Drizzle 1.0 is still rc. |
 | Web | **Vite 8 + React 19** | Admin + history browser. Scaffold only. React Compiler via `reactCompilerPreset()`. |
 | Server | **Bun + Elysia 1.4** | `/health` liveness, `/ready` Postgres `SELECT 1`, `@logtape/elysia` request logs. Local run is Compose (`bun start`). Elysia 2 is still rc. |
 | Postgres | **18** (Compose) | One instance, `thymeapp` + `thymeapp_tests_*`. Host ports are ephemeral (`bun urls`). See [`LOCAL-DB.md`](./LOCAL-DB.md). |
