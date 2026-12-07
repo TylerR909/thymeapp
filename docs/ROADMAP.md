@@ -1,138 +1,62 @@
-# Roadmap and tooling selection
+# Tooling Roadmap
 
-**Non-binding.** This is the maximum-DX shape we would grow into, not a mandate to install these libraries now. Current, actually-running tooling lives in [`TOOLING.md`](./TOOLING.md). Product language (Swarm / Lifecycle) lives in [`references/`](./references/README.md).
+Target library/tooling selections as ThymeApp grows from scaffold to full product. Current, actually-running tooling lives in [`TOOLING.md`](./TOOLING.md). Architectural pillars (full-stack Drizzle, Sync Engine, passive tracking, places/categories) live in [`ARCHITECTURE.md`](./ARCHITECTURE.md). Product milestones live in [`PRODUCT.md`](./PRODUCT.md).
 
-One sentence: **Expo Router + Drizzle + PowerSync + TanStack Query on mobile · TanStack Router + TanStack Query on web · Joist domain + Elysia + Eden Treaty on backend · Bun workspaces · shared Zod/domain types · Lingui · React Hook Form wrappers.**
+One sentence: **Expo Router + Drizzle SQLite + Generic Sync Engine + TanStack Query on mobile · TanStack Router + TanStack Query on web · Drizzle (Postgres 18) + Elysia + Eden Treaty on backend · Bun workspaces · shared Zod/DTOs · Lingui · React Hook Form wrappers.**
 
 ## Principles
 
-- TypeScript everywhere.
-- A schema or domain change should produce **static type errors** on backend, web, and mobile on the next typecheck — as few codegen steps as we can get away with.
-- Mobile UI reads **local SQLite**. The network is how that copy stays honest, not how the screen renders.
-- **Joist** owns rich domain logic and Postgres persistence. **Elysia** is the HTTP transport, not the domain model.
+- **TypeScript everywhere.** A schema or DTO change should produce static type errors across backend, mobile, and web on the next type-check—with minimal codegen friction.
+- **Mobile UI reads local SQLite.** The phone is the primary source of truth; the app works completely standalone, and `SyncService` keeps an optional self-hosted server in sync in the background.
+- **Full-stack Drizzle.** Unified Drizzle ORM mental model on mobile (Expo SQLite) and backend (Postgres 18).
 - **Bun workspaces** for the monorepo. Turborepo only if CI / task graphs get painful.
-- **Built for Docker from day one.** Official mobile app; web + backend are what self-hosters run. No POC/MVP deploy yet, but images and Compose should exist before the API grows roots on the host.
+- **Two-container self-host Docker shape from day one.** Official `postgres:18` + one `thymeapp` image (API + built web UI). No extra sync infrastructure containers.
 
-## How this maps onto this repo
+## Package Roles
 
-We already flattened to `packages/*` (not `apps/*`). Keep that. Suggested *roles*, not a rename:
-
-| Path today | Role in this selection |
+| Path | Target Role |
 | --- | --- |
-| `packages/mobile` | Expo Router app. Local SQLite + Drizzle is already the start. PowerSync + TanStack Query come later. |
-| `packages/web` | Vite shell today. Target: TanStack Router + Query + Tailwind, Eden client. |
-| `packages/server` | Elysia stub today. Target: thin handlers over **Joist** entities. Postgres 18 is already pinned in Compose. |
-| `packages/types` | Shared Zod / domain types when two apps import them. |
-| `packages/components` | Tokens / primitives. Prefer NativeWind + Tailwind over Tamagui unless that pairing fails. |
+| `packages/mobile` | Primary app. Expo Router + Native Tab Bar, Expo SQLite + Drizzle, generic `SyncService`, TanStack Query (for online social/POI queries), Expo local native module for OS-native passive tracking & Health. |
+| `packages/web` | Companion portal for self-hosted servers (big-screen history explorer, search, heatmaps, Import/Export, alternate Admin UI). Target: TanStack Router + Query + Tailwind + Lingui, Eden Treaty client. |
+| `packages/server` | Elysia API + Drizzle (Postgres 18) with RLS & encryption at rest, Sync push/pull, Place API proxy/BYOK, async Import/Export, Federation inbox. |
+| `packages/types` | Shared Zod schemas and Sync/API DTOs imported across server, mobile, and web. |
+| `packages/components` | Shared tokens and universal primitives once truly shared across RN and web. |
 
-Elysia was already in the original boilerplate. This roadmap *keeps* it as transport and adds Joist above it. It does not start a framework bake-off.
+## Layer Selections
 
-## Mobile
+### Mobile
+- **Framework & Routing:** Expo (development builds, CNG) + Expo Router + Native Tab Bar (iOS Liquid Glass / adaptive rail).
+- **Local DB & Sync:** Expo SQLite + Drizzle (`useLiveQuery`, bundled migrations, UUIDv7 IDs, `Temporal` ISO-8601 UTC) + generic Trigger-Outbox / Cursor-Pull `SyncService` (see [`ARCHITECTURE.md`](./ARCHITECTURE.md)).
+- **Remote / Cache:** Eden Treaty + TanStack Query for online-only views (friends’ feeds, nearby POI lookup, server admin).
+- **Styling:** NativeWind / Uniwind (or Unistyles) aligned with web Tailwind.
+- **Forms & i18n:** React Hook Form + shared Zod schemas; Lingui (already installed).
 
-| Layer | Selection | Notes |
-| --- | --- | --- |
-| Framework | Expo | Already on SDK 58. |
-| Routing | Expo Router | Already. Typed routes, deep links. |
-| Local DB | Expo SQLite + Drizzle | Already. `useLiveQuery`, bundled migrations. **UI source of truth.** |
-| Sync | PowerSync client SDK | Bidirectional with Postgres. Upload queue hits *our* API, never Postgres directly. Self-hosted PowerSync Service. |
-| Remote/cache | TanStack Query | Same patterns as web; can sit on Drizzle and on the API. |
-| Styling | NativeWind / Uniwind (or Unistyles 3) | Share a utility mental model with web Tailwind. |
-| Forms | React Hook Form + thin wrappers | Shared Zod schemas; platform-specific inputs. |
-| i18n | Lingui | — |
-| Auth | Session / JWT against our backend | Admin-created users. |
+### Web
+- **Routing & Data:** TanStack Router + TanStack Query + Eden Treaty (`import type { App }`).
+- **Styling, Forms & i18n:** Tailwind CSS, React Hook Form, Lingui.
 
-Foreground check-ins on a Debug development build stay the near-term loop. PowerSync and background Lifecycle collection are later.
+### Backend
+- **Database & ORM:** **Postgres 18** + **Drizzle ORM** + Drizzle migrations + Postgres RLS (`DB_USER` non-superuser role) + application-layer encryption at rest.
+- **HTTP & Client Types:** Elysia + Eden Treaty (`export type App = typeof app`) + OpenAPI.
+- **Auth:** Argon2id password hashes + sessions/JWT + optional Passkeys (WebAuthn). Admin-created / invite-link onboarding by default (optional open-signup toggle for hosted deployments).
+- **Logging:** `@thymeapp/logging` (LogTape) → stdout JSON/pretty. Self-hosters ship logs wherever they want.
 
-## Web
+## Docker Shape (Already Shipped Baseline)
 
-| Layer | Selection | Notes |
-| --- | --- | --- |
-| Routing | TanStack Router (preferred) | File-based; keep path names close to Expo Router. Next.js only if we later need it. |
-| Data | TanStack Query | Same as mobile. |
-| Styling | Tailwind CSS | Pair with NativeWind. |
-| Forms | React Hook Form + wrappers | Shared validation. |
-| i18n | Lingui | — |
-| API client | Eden Treaty | `import type { App }` from the Elysia app. |
+See [`LOCAL-DB.md`](./LOCAL-DB.md):
+- **Local (`docker-compose.yaml`):** `postgres` (Postgres 18, dev + test DBs), `server` (`bun --hot`), `web` (Vite HMR). Ephemeral host ports (`bun urls`) for worktree isolation.
+- **Self-host (`docker-compose.example.yml`):** Official `postgres:18` + one `ghcr.io/tylerr909/thymeapp` image (API serves built web UI).
+- **Still later:** Drizzle migration runner + dump-before-migrate, test DB flush helper, GHCR image publish.
 
-Web is still the admin + per-user history browser. This table is how that app should be built when it becomes real.
+## Deliberately Rejected / Deferred
 
-## Backend
+- **Joist & GraphQL:** Not a fit—ThymeApp’s phone is the source of truth rather than a server-authoritative domain-rules workflow. Full-stack Drizzle + Eden Treaty is simpler and unified.
+- **PowerSync:** Adds a 3rd Docker container, `wal_level=logical` replication slot ops, and separate YAML sync rules; unnecessary for single-author, mostly write-once location history.
+- **Push notifications:** After real App Store / Play distribution.
+- **Observability beyond stdout:** `@thymeapp/logging` is in; disk rotation / remote ingest wait.
+- **Module federation / microfrontends:** No—workspace packages + imports.
+- **Turborepo:** Only if Bun workspace scripts + CI become slow.
 
-| Layer | Selection | Notes |
-| --- | --- | --- |
-| Domain / ORM | Joist | Schema-first, reactive fields, factories, N+1 safety, Unit of Work. **Postgres-only** — matches the Compose pin. |
-| HTTP | Elysia | Validation, OpenAPI, Bun. Handlers call Joist; they do not own business rules. |
-| Client types | Eden Treaty | `export type App = typeof app`. Zero/minimal codegen into web and RN. |
-| Database | Postgres 18 | Already pinned. |
-| Optional extra client | OpenAPI + Orval | Only if Eden is not enough for generated hooks. |
-| Auth | Argon2id hashes + sessions/JWT | Admin creates users / family / managed accounts. No public self-serve signup assumed. |
-| Logs | Structured (pino or similar) → stdout | Self-hosters ship logs wherever they want. No forced APM. |
+## Adoption Rule
 
-GraphQL via Joist is available and **not required**.
-
-## Sync (when we mean it)
-
-```
-SQLite (Drizzle)  ←→  PowerSync SDK
-                         │
-                         │  upload queue
-                         ▼
-                   Elysia API  →  Joist  →  Postgres
-                         ▲
-                         │  replication / buckets
-                  PowerSync Service (self-hosted)
-```
-
-Clients do not talk to Postgres on the sync path. PowerSync is a service + SDK, not a library you drop into SQLite.
-
-This is **not** week-one work. Local Drizzle without sync is enough until check-ins exist.
-
-## Docker (do soon — hard to bolt on later)
-
-Distribution model: **one official mobile app**; **self-hosted web + backend**. Self-hosters should paste a Compose file and get a running instance. The app is nowhere near a deployable POC, but “runs in Docker” is a day-1 *shape*, not a launch-week surprise.
-
-**Release is two containers:** official Postgres + one app image (API serves the built UI). **Local is three processes:** Postgres (dev + test databases), backend, Vite.
-
-| Service | Image / role | Deploy | Local extra |
-| --- | --- | --- | --- |
-| `postgres` | Official `postgres:18` | One volume, one DB | Wipeable; `thymeapp` + `thymeapp_tests_*` |
-| `app` (release) | One Bun image: Elysia + Vite `dist` | API and UI on the same port | — |
-| `server` / `web` (local) | Bind-mounted `oven/bun` | — | `bun --hot` + Vite HMR |
-
-Shipped (see [`LOCAL-DB.md`](./LOCAL-DB.md)):
-
-- **Local** — `docker-compose.yaml` + `.env`. Three processes: Vite+HMR, backend, one Postgres (dev + test databases). Worktrees are separate Compose projects; host ports are ephemeral (`bun urls`).
-- **Release / self-host** — `docker-compose.example.yml`. Official `postgres:18` + **one** `ghcr.io/tylerr909/thymeapp` image (API serves the Vite build). CI does not publish that tag yet.
-
-Still later: real migrations, dump-before-migrate, Joist `flush_database()` on the test DBs, GHCR publish.
-
-Mobile is **not** containerized. Dev Container remains optional; Expo is `bun start:mobile` on the host.
-
-## Type-safety flow (the actual DX goal)
-
-1. Migration / schema change.
-2. Joist codegen updates entities.
-3. Elysia route schemas / DTOs update.
-4. `App` type (Eden) and/or shared Zod types update.
-5. Web + mobile typecheck goes red.
-6. Mobile Drizzle schema stays aligned via shared definitions or a small generate step.
-
-If a proposed library does not participate in that loop, it is a hard sell.
-
-## Shared, later, or never (for now)
-
-- **Push notifications** — after real App Store / Play distribution.
-- **Observability beyond stdout** — `@thymeapp/logging` is in. Disk rotation, offline upload, and admin ingest wait.
-- **Module federation / microfrontends** — no. Packages + imports.
-- **Tamagui** — only if NativeWind + shared tokens are clearly not enough.
-- **GraphQL** — only if the Joist plugin is clearly better than Eden + Query for our reads.
-- **Turborepo** — only if `bun` scripts + CI become slow.
-
-## Next code passes (still not product)
-
-1. **UI foundations** — TanStack Router, NativeWind + Tailwind, web Lingui, UUID-shaped local schema. No real screens required. Mobile Lingui + the EAS / Xcode device path are already in.
-2. **Joist + real migrations** — fan-out migrate, dump-before-migrate, `flush_database()` on `thymeapp_tests_*`. Compose / empty Postgres / self-host file are already in.
-
-## What this does *not* change today
-
-Do not add Joist, PowerSync, TanStack, NativeWind, or Eden unless the task is that pass. Mobile Lingui, EAS / Xcode, LogTape, and the Compose/Postgres shape are already in. The rest of the running stack stays: Expo Router, Drizzle/SQLite, Vite scaffold, Elysia `/health`, Bun workspaces, Jest (`bun run test`).
+Do not install upcoming packages (TanStack, NativeWind, Eden, Drizzle on server, etc.) preemptively until a task actually implements that layer.

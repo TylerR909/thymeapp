@@ -4,32 +4,22 @@ applyTo: "packages/server/**/*"
 
 # Backend Development
 
+Canonical specs: [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md), [`docs/PRIVACY_AND_FEDERATION.md`](../../docs/PRIVACY_AND_FEDERATION.md), [`docs/IMPORTS_AND_INSIGHTS.md`](../../docs/IMPORTS_AND_INSIGHTS.md), and [`docs/TOOLING.md`](../../docs/TOOLING.md).
+
 ## Overview
-**Bun/Node.js API server** for ThymeApp's self-hosted architecture
-- RESTful API endpoints
-- Federated social features
-- Privacy-focused data handling
+Self-hosted **Bun + Elysia** API server backing ThymeApp’s standalone-first mobile app and optional web companion:
+- Typed API via **Elysia + Eden Treaty** (`export type App = typeof app`) with shared Zod DTOs in `packages/types`
+- **Postgres 18** + **Drizzle ORM** with **Row-Level Security (`FORCE ROW LEVEL SECURITY`)** on a non-superuser runtime role (`DB_USER`) and application-layer encryption at rest
+- Generic `POST /sync/push` + `GET /sync/pull` endpoints, unified Place API proxy/BYOK cache, async Import/Export jobs, and thin Ed25519-signed `POST /federation/inbox`
 
 ## Tech Stack
-- **Runtime**: Bun (Node.js compatible), Docker-Compose
-- **Database**: PostgreSQL + DrizzleORM
-- **API**: RESTful design
-- **Auth**: Self-hosted authentication
-
-## Key Features
-- **User authentication**: Registration, login flows
-- **Data privacy**: Granular sharing controls
-- **Data import**: Swarm, Google Maps, Lifecycle support
-- **Federated social**: Cross-server friend requests
+- **Runtime**: Bun + Elysia, Docker Compose (`docs/TOOLING.md`)
+- **Database**: Postgres 18 + Drizzle (`docs/LOCAL-DB.md`)
+- **Logging**: `@thymeapp/logging` (LogTape) — never log RLS-private user data
+- **Time**: Native `Temporal` (do not polyfill the server; do not use `Date`)
+- **Auth**: Invite-only / Admin-provisioned Argon2id sessions/JWT (+ optional Passkeys); Admin reset links + optional SMTP
 
 ## Development Guidelines
-- Use Bun runtime when possible
-- Implement proper error handling and validation
-- Follow RESTful API conventions
-- Privacy by default - explicit opt-ins required
-
-## API Patterns
-- Standard HTTP methods (GET, POST, PUT, DELETE)
-- Consistent JSON responses
-- Proper status codes
-- Input validation and sanitization
+- Enforce RLS via `SET LOCAL app.current_user_id` inside request transactions on a non-superuser, RLS-enforced role; Admin endpoints must never query user location vaults.
+- Respect Managed Account guardianship policies (`EXISTS` on `guardianships` for online reads; retroactive revocation on graduation).
+- Validate all inputs with Zod / Elysia schemas and enforce SSRF + Admin allow/blocklist checks on outbound federation requests.

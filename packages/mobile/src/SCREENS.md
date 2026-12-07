@@ -1,120 +1,61 @@
-# Screens
+# Mobile UX Notes & Capabilities
 
-Product vocabulary: **Swarm** = [`docs/references/swarm.md`](../../../docs/references/swarm.md) (explicit check-ins, stickers, mayorships). **Lifecycle** = [`docs/references/lifecycle.md`](../../../docs/references/lifecycle.md) (passive stays, donut recaps). How they combine: [`docs/references/README.md`](../../../docs/references/README.md).
+Product vocabulary: **Swarm** = [`docs/references/swarm.md`](../../../docs/references/swarm.md), **Lifecycle** = [`docs/references/lifecycle.md`](../../../docs/references/lifecycle.md), combined in [`docs/references/README.md`](../../../docs/references/README.md).
+Canonical architecture & product scope: [`docs/PRODUCT.md`](../../../docs/PRODUCT.md), [`docs/ARCHITECTURE.md`](../../../docs/ARCHITECTURE.md), [`docs/PRIVACY_AND_FEDERATION.md`](../../../docs/PRIVACY_AND_FEDERATION.md), [`docs/IMPORTS_AND_INSIGHTS.md`](../../../docs/IMPORTS_AND_INSIGHTS.md).
 
-## Login
+> **Note for implementing agents:** Exact screen layouts and tab groupings are intentionally flexible during feature development—do not treat these notes as a rigid wireframe spec. Preserve the UX guardrails below.
 
-As a primarily self-hosted app (similar to Immich), people will need to begin by submitting a URL (or QR code). This will dispatch a login request to that URL and prompt a user to sign-up if nothing comes back.
+---
 
-### Registraion
+## Navigation & Layout Guardrails
 
-If Login fails or if someone is sent an invite link, should auto-open this app with a registration flow.
+- **Native Tab Bar:** Use a native tab bar so iOS gets automatic system **Liquid Glass** styling and adaptive vertical rails on iPad / wide form factors.
+- **Prominent `+` Check-In FAB:** Checking in should always be one tap away.
+- **Unified Timeline:** Avoid Swarm’s confusing split between two separate "Personal" and "Social" timelines—unify personal stays/check-ins and suggested visits with clean filters (e.g., *Me* / *Friends*).
+- **Standalone-First Onboarding:** The app must be immediately usable without logging into a server. Connecting to a self-hosted server (by URL or QR code) is optional and triggers a *"Choose what to sync"* onboarding step when first linking an account.
+- **Mobile-First Admin:** Server Admins should be able to administer their server (users/invites, quotas, Place API BYOK keys, federation toggles & peer logs) directly from Mobile, not only from Web.
 
-## Profile
+---
 
-Summarize data, access other data:
+## Core Feature Capabilities
 
-- Access / Summarize Streaks
-- Access Pie Charts
-- Access Friends
-- Summarize by State (seemed popular in 4sq/swarm subreddits)
-- Mayorships
+### Server Connection, Auth & Multi-Device
+- Connect to a self-hosted server via URL or QR code (or continue standalone).
+- Login with username/password (plus optional Passkeys); registration via Admin-created account or single-use invite link (auto-opens registration flow via deep link / QR).
+- Designate whether this device is the account’s **primary passive tracking device** (secondary devices like an iPad view history and make manual check-ins without emitting competing passive GPS streams).
+- Optional, unobtrusive sync status indicator (`useSyncStatus()`) where relevant (e.g., pending uploads or offline feed banner).
 
-## Settings
+### Check-In Flow (`+` FAB)
+- **Live check-in:** Pulls current location and resolves nearby places via the prioritized `PlaceProvider` chain (Personal Places → Home Server → Standalone fallback).
+- **Offline & Backdated check-ins:** Snapshot GPS coordinates when off-grid for later place lookup, or manually pick a past time/place.
+- **Rich enrichments:**
+  - Two-level categories: **Place Category** + multi-taggable **Activity / Context Tags** (e.g., *Lunch* vs *Dinner*, *Movie* + *Hanging out with David*, *Religious Activity*) with effortless custom tag/category creation.
+  - **Companions / Co-Check-Ins:** Tag linked friends *or* non-user pseudo-contacts by name only (created inline).
+  - **Photos:** Take a photo in-app (saves to device camera roll + links to check-in) or pick from camera roll.
+  - **Stickers / Custom Emojis** & short note / shout.
+  - **Visibility toggle:** Shared (Friends) vs. Off-the-Grid (Private).
+- **Immediate Check-In Ceremony:** Displays synchronous insights on confirmation (e.g., *"That’s 6 weeks at coffee shops!"*, *"First time at this Starbucks!"*, *"Last here 4 months ago"*).
 
-- Weekly Recap (Sun/Mon)
-- Log Out
+### Timeline, Suggested Visits & Stays
+- Chronological history of stays, travel movements, check-ins, and **Suggested Check-Ins** (from passive stops at unrecognized/public places) where users can confirm, label as a Personal Place, edit/split/merge stays, or dismiss.
+- Locally correlated camera-roll photos (by EXIF coordinates + timestamp) appear inline without duplicating/uploading the whole photo library.
+- Friends’ shared check-ins support comments and custom emoji reactions.
 
-## Friends
+### Map
+- Interactive map supporting:
+  - Check-in pins (all-time or filtered by date range)
+  - Heat map (weighted by stay duration vs. brief pop-ins)
+  - Movement history / travel routes (including high-res imported workout routes in Phase 5)
+  - On-device photo clusters (zoom in to browse photos taken at a location)
 
-Simple list of friends. Maybe a summary of what's being shared with them.
+### Recaps, Insights & Search
+- **Life Cycle Recaps:** Day / week / month / year donut charts across Place Categories and Activity Tags (with Apple Health / Android Health Connect **Sleep** and **Workouts** cleanly sliced out of *Home* / *Travel*), plus weekly recap schedule (Sun/Mon).
+- **Streaks & Proactive Insights:** Local habit/streak tracking with easy global or per-category notification muting.
+- **Exploration Stats:** States/countries/cities visited, top places, lifetime stats, stickers & custom emojis, optional mutual-friend superlatives.
+- **Robust Search (High Priority):** Fast local search by place name, date / range (*"Summer 2015"*), city/region, Place Category, Activity Tag, companion/friend tagged, or map bounds.
 
-## Friend Profile
-
-Unclear to what extend this can reuse User's profile screens.
-
-Needs to be able to manage what's shared with friends. i.e. only share Restaurant visits.
-
-Any desire to add friends to lists? i.e. maybe wife/kids can see more than parents can see, who can see less than close friends can see.
-
-## Add Friend
-
-Likely by QR Code or Link. Won't have great insight into users on other federated servers. Unclear how apps like Mastadon handle Friend Requests of people on other servers than you.
-
-Should include or reuse a "Share Data" screen so users can control what they're sharing with whom. Default minimal/no data sharing. Should be difficult to opt-in to everything. Only sharing check-ins. Lifecycle and pathing data should not be shared (but shouldn't be precluded from being shared in the future).
-
-## Check-in History
-
-Timeline of their (and friends') check-ins. Includes suggested check-ins if we detect they stopped somewhere but forgot to check in.
-
-## Location History
-
-Might be mixing this with a Fullscreen version of the Map. Or some kind of Lifecycle display of how time is spent on some arbitrary timeline. Swarms' 2 timeline views were always a bit confusing. One looked personal and one was 'Social,' didn't make much sense. Profile view exists. Could use user feedback on this.
-
-# Components/Features
-
-## Map
-
-- Check-in history (lifetime)
-- Check-in history (filtered to time i.e. "this past week")
-- Movement history (with pathing)
-- Heat Map (longer stays = warmer, vs pop-in or drive-through visits)
-
-## Check-in
-
-Grabs an immediate ping and tries to reverse-lookup where someone is. If that location is wrong, that'll be harder to track. Also needs to be able to backdate check-ins.
-
-## Backdated Checks-ins (snapshot GPS when off-grid for later check-in)
-
-## Streaks
-
-- 6 weeks at Fast Food restaurants
-
-## Stickers ($)
-
-Might be a bit on-the-nose for copying Swarm. Monetization opportunity?
-
-## Leaderboards / Coins
-
-A coin check-in system is a fun part of the gamification of Swarm but has some issues. It would likely _have_ to be controlled by the backend, but users can crank up or customize how coins are distributed in their self-hosted app. There's also the case where powerusers _always_ win the leaderboard by simply using the app, disincentivizing others (who always lose) to use it.
-
-## Robust Search
-
-One of the issues I've always had is finding a specific check-in is a nightmare. Once or twice a _year_ I want to find a specific date I checked in to some location and it's effectively impossible to search for. By far the most successful method of searching is to pull up the map and find the place then I'll have access to all visit there. But if I don't recall where on the map it was and only recall it was "Summer 2015" then good luck finding it.
-
-# Data
-
-## Check-ins
-
-Check-ins or proposed check-ins should be saved to their own table. This would include: Confirmed Check-ins, Suggested Check-ins (we detected they puased somewhere), and Offline Check-ins (snapshot GeoLocation).
-
-## Check-in Confirmations
-
-- "You haven't been here since January 1970"
-
-## Pathing / Movements
-
-Should be able to recreate movement history, such as for a weekly recap of movements.
-
-## Ingestion
-
-Should be able to import Swarm, Lifecycle, Google Maps data to backdate location history.
-
-# Backend Considerations
-
-- Login Flow/Registration Flow
-- Gamification control over Coins
-- Data Upload/Ingestion to parse Swarm/Yelp/LifeCycle/Google Maps/Facebookd data
-
-# Approach
-
-Multiple screens have been laid out here. As a rough approximation, let's try to determine what units of work we can begin on:
-
-1. Boilerplate a bottom NavBar + Check-in Button
-1. Check-in Page (Rough) (Create)
-
-- Confirm Check-in Screen (Coins, Streaks, Similar Visits, Last Visit, etc)
-
-1. Check-ins List Page (Read)
-1. Delete Check-in (Delete)
-1. Profile View
+### Friends, Contacts & Managed Accounts
+- Unified Friends / Contacts list showing linked friends (local & federated) alongside `local_only` pseudo-contacts.
+- **QR Upgrade & Backfill:** Tap Scan QR on a pseudo-contact (or Add Friend) to complete a local link or federated server handshake, with an optional one-time deduplicated push of past co-check-ins (excluding Off-the-Grid by default).
+- Per-friend sharing controls (v1: share toggle + co-check-in auto-accept; backed by extensible `SharePolicy` for future category filters / Circles).
+- **Managed Accounts:** Plainly badged in the child’s UI (*"Managed by [Parent]"*); guardians manage visibility and trigger Coming-of-Age Graduation (handing full historical ownership to the child).

@@ -31,6 +31,8 @@ The app feels like a quiet, insightful companion that already knows your life an
 - Explicitly does **not** use continuous background GPS.
 - Relies primarily on **cell-tower and Wi-Fi** location signals.
 - Critically leverages **iOS Significant Locations** (System Services). The operating system itself maintains a history of significant places you visit; Life Cycle reads and processes this data.
+
+> **ThymeApp implementation note:** iOS does **not** expose a public API to read the System Services Significant Locations database. ThymeApp achieves the same low-battery, months-dormant capture using public `CLVisit` (`startMonitoringVisits`) + `startMonitoringSignificantLocationChanges` + `CoreMotion` wakeups (see [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)). Do not chase private iOS APIs.
 - Detects stays (Visits), motion/transitions (walking, driving, etc.), and duration at places.
 - Battery impact claimed at **less than 1% per day** when running in the background.
 - Requirements for good results: phone must be carried, Wi-Fi preferably enabled, background refresh / location permissions granted, Significant Locations enabled in iOS settings.

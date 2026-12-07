@@ -80,12 +80,13 @@ Vite is published on a random host port. Open the `web:` line from `bun urls`. I
 
 ## Self-host
 
-Copy `docker-compose.example.yml` to `docker-compose.yaml` and fill a `.env` (required keys are in a comment at the top of the example). One image: `ghcr.io/tylerr909/thymeapp:${THYMEAPP_TAG}`. That process serves `/health` plus `WEB_ROOT` (the Vite build) on `SERVER_PORT`. CI does not publish that tag yet. `docker build -t thymeapp:local .` builds the image locally.
+Copy `docker-compose.example.yml` to `docker-compose.yaml` and fill a `.env` (required keys are in a comment at the top of the example). One image: `ghcr.io/tylerr909/thymeapp:${THYMEAPP_TAG}`. That process serves `/health` plus `WEB_ROOT` (the Vite build) on `SERVER_PORT`, and mounts `app_data:/data` for check-in photos and temp import/export files. Postgres 18 mounts `pg:/var/lib/postgresql` (versioned data lives beneath `/var/lib/postgresql`, not `/var/lib/postgresql/data`). CI does not publish that tag yet. `docker build -t thymeapp:local .` builds the image locally.
 
 ## Later
 
-- Real migrations: dump first, migrate `DB_DATABASE`, then every `thymeapp_tests_%` via `compose exec`.
-- Joist `createFlushFunction` on the test DBs. Codegen reads `thymeapp_tests_1`. Tests `COMMIT` + `beforeEach` → `flush_database()`.
+- Real migrations: Drizzle migrations on **Postgres 18** (`DB_DATABASE`, then `thymeapp_tests_%` via `compose exec`), dump-before-migrate for self-hosters.
+- **RLS role separation:** Runtime queries must use a non-superuser role (`DB_USER`) and every user-owned table must enable **`FORCE ROW LEVEL SECURITY`** (or be owned by a separate migration role such as `dbadmin` / `POSTGRES_USER`) so table owners and superusers never silently bypass RLS.
+- Test DB reset helper (truncate/flush between tests on `thymeapp_tests_*`). Note that `packages/server/src/postgres.ts` currently hardcodes Compose DNS (`postgres:5432`); server DB integration tests either run inside Compose or make host/port env-configurable when DB tests are added.
 - `TEST_PARALLELISM` is already runtime env. `bun redb` after changing it.
 - GHCR publish of the single image.
 - No `schema.sql` rollup until migrate is slow. No second Postgres service. No Expo in Compose.

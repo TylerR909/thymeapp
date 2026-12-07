@@ -1,24 +1,24 @@
 # Tooling and layout
 
-Product vocabulary (Swarm / Lifecycle): [`references/`](./references/README.md). Non-binding future stack: [`ROADMAP.md`](./ROADMAP.md). Upgrade locks (TS 6.0, Elysia 1.4, Drizzle 0.45, …): [`DEPENDENCIES.md`](./DEPENDENCIES.md).
+Product overview & milestones: [`PRODUCT.md`](./PRODUCT.md). Architecture & sync: [`ARCHITECTURE.md`](./ARCHITECTURE.md). Privacy & federation: [`PRIVACY_AND_FEDERATION.md`](./PRIVACY_AND_FEDERATION.md). Imports & insights: [`IMPORTS_AND_INSIGHTS.md`](./IMPORTS_AND_INSIGHTS.md). Product vocabulary (Swarm / Lifecycle): [`references/`](./references/README.md). Tooling roadmap: [`ROADMAP.md`](./ROADMAP.md). Deliberate version locks live in [`DEPENDENCIES.md`](./DEPENDENCIES.md); exact installed versions live in `mise.toml` and `package.json`.
 
 ## Stack
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Package manager | **Bun 1.4.5** (`mise.toml`) | Workspaces + Elysia runtime. Pin via [mise](https://mise.jdx.dev); CI uses `jdx/mise-action`. |
+| Package manager | **Bun** (`mise.toml`) | Workspaces + Elysia runtime. Pin via [mise](https://mise.jdx.dev); CI uses `jdx/mise-action`. |
 | Linker | hoisted (`bunfig.toml`) | Isolated is Bun’s modern default, but Expo Doctor still flags same-version native duplicates. |
-| Node | **26 Active LTS** (`mise.toml`) | Expo 58 minimum is 22.13; we pin current LTS. Same mise pin locally and in CI. |
-| Language | **TypeScript ~6.0.3** | Latest 6.0.x. `typescript-eslint` is `<6.1.0`. Do not move to 7 until 7.1. |
-| Mobile | **Expo SDK 58 + Expo Router** | RN 0.88, React 19.3. Development builds (`expo-dev-client`), not Expo Go. React Compiler on (`experiments.reactCompiler`). RN Strict TypeScript API is default (see SDK 58 notes). |
-| Mobile i18n | **Lingui 6** | Catalogs in `packages/mobile/src/locales`. Web Lingui is still later. |
+| Node | **Node.js** (`mise.toml`) | Active LTS pinned locally and in CI via `mise.toml`. |
+| Language | **TypeScript** | Strict shared config. See [`DEPENDENCIES.md`](./DEPENDENCIES.md) for upgrade locks. |
+| Mobile | **Expo + Expo Router** | React Native development builds (`expo-dev-client`), not Expo Go. React Compiler on (`experiments.reactCompiler`). RN Strict TypeScript API is default. |
+| Mobile i18n | **Lingui** | Catalogs in `packages/mobile/src/locales`. Web Lingui is still later. |
 | Device builds | **Local Xcode (7-day) + EAS project** | EAS project `43103bb3-73ff-45dc-942c-da48c97d1c56`. Cloud iOS device builds need a paid Apple Developer Program membership. |
-| Mobile data | **SQLite + Drizzle 0.45** | Latest stable. Drizzle 1.0 is still rc. |
-| Web | **Vite 8 + React 19** | Admin + history browser. Scaffold only. React Compiler via `reactCompilerPreset()`. |
-| Server | **Bun + Elysia 1.4** | `/health` liveness, `/ready` Postgres `SELECT 1`, `@logtape/elysia` request logs. Local run is Compose (`bun start`). Elysia 2 is still rc. |
-| Postgres | **18** (Compose) | One instance, `thymeapp` + `thymeapp_tests_*`. Host ports are ephemeral (`bun urls`). See [`LOCAL-DB.md`](./LOCAL-DB.md). |
-| Tests | **Jest 30** (`jest-expo` on mobile) | One runner for mobile, web, server, and shared packages. Bun cannot load React Native, so we do not use `bun test`. |
-| Lint | **ESLint 10** | 9 is EOL. `eslint-plugin-react` and `eslint-plugin-react-native` still call removed ESLint 9 context methods; `@eslint/compat` shims them. |
+| Mobile data | **SQLite + Drizzle** | Bundled migrations via `drizzle-kit`. See [`DEPENDENCIES.md`](./DEPENDENCIES.md) for upgrade locks. |
+| Web | **Vite + React** | Admin + history browser. Scaffold only. React Compiler via `reactCompilerPreset()`. |
+| Server | **Bun + Elysia** | `/health` liveness, `/ready` Postgres `SELECT 1`, `@logtape/elysia` request logs. Local run is Compose (`bun start`). |
+| Postgres | **Postgres 18** (Compose) | One instance, `thymeapp` + `thymeapp_tests_*`. Host ports are ephemeral (`bun urls`). See [`LOCAL-DB.md`](./LOCAL-DB.md). |
+| Tests | **Jest** (`jest-expo` on mobile) | One runner for mobile, web, server, and shared packages. Bun cannot load React Native, so we do not use `bun test`. |
+| Lint | **ESLint** | `@eslint/compat` shims React / React Native plugins while they still call removed context methods. |
 | Hooks | **Lefthook** | Staged ESLint + type-check + Jest. |
 | Logging | **LogTape** via `@thymeapp/logging` | `createLogger({ name })` — redacted console. Unit tests intercept in memory (`toHaveLogged`). |
 | License | **AGPL-3.0-only** | Self-hosted network app. |
@@ -66,7 +66,7 @@ bun run ios:release      # plugged-in iPhone, embedded JS, no Metro
 
 `i` never compiles. If you see “No development build is installed,” run `bun run ios` (or `-- --device`) once.
 
-Xcode is optional: Product → Run is Debug (Metro); Product → Profile / `bun run ios:release` is Release (no Metro). Team `R5DTQ834DF` is Personal Team (7-day). `ios.buildReactNativeFromSource` is on so `expo run:ios` can link `expo-dev-launcher` against RN’s prebuilt Core (Xcode GUI often succeeds without that; CLI `xcodebuild` does not). SDK 58 prebuild also emits an iOS **SceneDelegate** for the UIScene life cycle (iOS 27).
+Xcode is optional: Product → Run is Debug (Metro); Product → Profile / `bun run ios:release` is Release (no Metro). Team `R5DTQ834DF` is Personal Team (7-day). `ios.buildReactNativeFromSource` is on so `expo run:ios` can link `expo-dev-launcher` against RN’s prebuilt Core (Xcode GUI often succeeds without that; CLI `xcodebuild` does not). Prebuild also emits an iOS **SceneDelegate** for the UIScene life cycle.
 
 `REACT_NATIVE_PACKAGER_HOSTNAME` belongs in `packages/mobile/.env.local`, not `.env`. Expo treats it as a per-machine key and throws if it is in a committed-style env file.
 
@@ -112,9 +112,13 @@ packages/types       Empty until a Zod/DTO is imported by two apps.
 docker-compose.yaml             Local postgres + server + web (Compose finds this by name)
 docker-compose.example.yml      Self-host copy-paste (Postgres + one app image)
 Dockerfile               Release: API + web UI
-docs/LOCAL-DB.md         Compose / Postgres / later Joist
-docs/DEPENDENCIES.md     Why we are not on the next Jest / TS / RN / …
-docs/references      Swarm / Lifecycle recaps
+docs/PRODUCT.md          Product vision, user stories, high-level milestones
+docs/ARCHITECTURE.md     Core stack, Sync Engine, passive tracking, places/categories
+docs/PRIVACY_AND_FEDERATION.md  Security/RLS, roles, managed accounts, sharing, federation
+docs/IMPORTS_AND_INSIGHTS.md    Pluggable importers, canonical export, insights/streaks
+docs/LOCAL-DB.md         Compose / Postgres 18 / local DB workflow
+docs/DEPENDENCIES.md     Deliberate dependency upgrade locks
+docs/references          Swarm / Lifecycle recaps
 ```
 
 Shared `tsconfig.json` and ESLint style live at the repo root. Mobile adds `react-native` conditions; web adds DOM; server adds `types: ["bun"]`. React hook rules apply to mobile/web only.
@@ -134,9 +138,7 @@ Do not put location, check-ins, or other per-user RLS data in log fields.
 
 ## Decisions that are *not* needed yet
 
-- How the server owner is blocked from reading location (RLS vs encryption)
-- Sync protocol
-- Federation
-- A full offline-first engine
 - Paid Apple Developer Program / TestFlight / Play Store submission
 - Disk / remote log transports and backend log ingest
+- Hosted multi-tenant service infrastructure / billing
+- External Post-v1 Activity Overlay providers (Discord, Steam, Battle.net)

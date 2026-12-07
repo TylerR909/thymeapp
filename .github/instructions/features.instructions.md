@@ -1,24 +1,19 @@
-# App Features & Screens
+# App Features & Architecture Pointers
 
-## Primary references
+## Primary References
 
-- **`docs/TOOLING.md`** — stack and layout
-- **`packages/mobile/src/SCREENS.md`** — screen-level feature specs
-- **`docs/references/README.md`** — how ThymeApp combines Swarm + Lifecycle
-- **`docs/references/swarm.md`** — Foursquare Swarm product bible (check-ins, stickers, mayorships, coins)
-- **`docs/references/lifecycle.md`** — Life Cycle product bible (passive tracking, donut recaps, place slices)
+- **`docs/PRODUCT.md`** — product vision, core user stories, UX guardrails, and high-level milestones
+- **`docs/ARCHITECTURE.md`** — full-stack Drizzle, Elysia + Eden, Sync Engine, passive tracking, Activity Overlays, Places/Categories, Media & Maps
+- **`docs/PRIVACY_AND_FEDERATION.md`** — Postgres RLS + encryption at rest, roles & Mobile/Web admin, Managed Accounts & graduation, unified Contacts/Co-Check-Ins, sharing policies, and `POST /federation/inbox`
+- **`docs/IMPORTS_AND_INSIGHTS.md`** — pluggable async importers/contextualizers, canonical `.zip` export, and local insights/streaks/gamification
+- **`docs/TOOLING.md`** — active stack, commands, and layout
+- **`packages/mobile/src/SCREENS.md`** — mobile UX notes and feature capabilities
+- **`docs/references/README.md`**, **`docs/references/swarm.md`**, **`docs/references/lifecycle.md`** — Swarm + Life Cycle product vocabulary
 
-## App Concept
-**Self-hosted location tracking** similar to Swarm (by Foursquare) and LifeCycle (by Sleep Cycle). The architecture is inspired by Immich whereupon users host and manage their own self-hosted private server, and a mobile application anyone can download for free is published which can then connect to your own self-hosted server. It aims to give users and families full ownership over their sensitive location history, visualize that data in fun ways, and share specific events (such as Restaurant check-ins) with friends (either on your own multi-tenant server or across federated servers to other self-hosters).
+## Core Concept (Summary)
 
-The server is a docker-compose based setup with a custom-built application and a postgres database. It will also host a web server to serve up the `packages/web/*` workspace so users can see their data in a Browser, and also so the server owner can administrate his server, manage users, see external connections if able, and so on. Server owners should not be able to see their users' private data, and such data should be encrypted somehow and enforced with Row-level Security.
+ThymeApp is a **standalone-first, Immich-style self-hosted** location journal blending Foursquare Swarm check-ins with Life Cycle passive tracking and recaps.
 
-The mobile app `packages/mobile/*` is the primary aggrigator for user data. Its primary purpose is to collect user Location data, offer Check-ins to verified nearby businesses, and track movement history (perhaps even integrating with mobile Health apps to track work-outs in the far, far future). It is an offline-first applicatino that syncs with the server "when able." It should be usable without an internet connection, and while a logged-in status should be preferred, it technically doesn't need it to start collecting data and eventually log in to a server and sync with it.
-
-## Key Features
-- **Ownership**: Users own their data, self-hosted server
-- **Check-ins**: GPS-based with gamification (coins, streaks)
-- **Summaries**: Visualize location history, heat maps, movement patterns
-- **Maps**: History, heat maps, movement patterns
-- **Import**: Swarm, Google Maps, Lifecycle data. Users should be able to export all of their data to migrate to a new server.
-- **Social**: Friends across federated servers
+- **Mobile (`packages/mobile`) is first-class and the primary source of truth:** Works offline and completely serverless (OS backups), uses low-power OS-native passive tracking (`CLVisit` / Significant Location Changes / `CoreMotion` on iOS; `FusedLocation` / `ActivityRecognition` on Android), stores data in Drizzle SQLite, and syncs silently via a slim generic `SyncService` if connected to a server. Includes Mobile Server Admin screens.
+- **Server (`packages/server`)** is a 2-container Docker Compose deployment (`postgres:18` + `thymeapp`) providing RLS + encryption at rest, sync backup/relay, unified Place API lookup/BYOK cache, async Import/Export, local/family sharing & Managed Accounts, and thin Ed25519-signed user-to-user federation.
+- **Web (`packages/web`)** is an optional big-screen companion portal into a self-hosted server (deep search, maps/heatmaps, Life Cycle dashboards, Import/Export, and alternate Admin UI).
