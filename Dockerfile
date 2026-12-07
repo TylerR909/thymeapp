@@ -5,14 +5,12 @@ WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 COPY packages/web/package.json packages/web/
 COPY packages/server/package.json packages/server/
-COPY packages/core/package.json packages/core/
 COPY packages/logging/package.json packages/logging/
 COPY packages/types/package.json packages/types/
 COPY packages/components/package.json packages/components/
 RUN bun install --frozen-lockfile
 COPY packages/web packages/web
 COPY packages/server packages/server
-COPY packages/core packages/core
 COPY packages/logging packages/logging
 COPY packages/types packages/types
 COPY packages/components packages/components

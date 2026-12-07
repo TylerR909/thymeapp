@@ -10,11 +10,12 @@ applyTo: "packages/mobile/**/*"
 > **Key references**: `packages/mobile/src/SCREENS.md` (screens). Swarm/Lifecycle vocabulary: `docs/references/README.md`. Stack: `docs/TOOLING.md`.
 
 ## Tech Stack
-- **Framework**: React Native 0.86 + Expo SDK 57 (CNG, development builds)
+- **Framework**: React Native + Expo (CNG, development builds — not Expo Go)
 - **Navigation**: Expo Router (file-based)
-- **Database**: SQLite + Drizzle ORM
-- **i18n**: Lingui 6 (`src/i18n`, catalogs in `src/locales`)
-- **Styling**: React Native StyleSheet
+- **Database**: Expo SQLite + Drizzle ORM
+- **i18n**: Lingui (`src/i18n`, catalogs in `src/locales`)
+- **Time**: `Temporal` (polyfilled at entry via `temporal-polyfill/global`; do not use `Date`)
+- **Logging**: `@thymeapp/logging` (LogTape)
 
 ## Key Features
 - **Offline-first**: GPS snapshots for later check-ins
